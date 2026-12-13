@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WallDeck — 把 Steam 创意工坊，装进手机</title>
+<meta name="description" content="WallDeck：直连 Steam 创意工坊下载壁纸，一键转换成官方壁纸引擎可导入的 MPKG / ZIP。免费、开源、无需电脑。">
+<style>
+:root{
+  --bg:#0a0c14;
+  --glass:rgba(255,255,255,.06);
+  --glass-strong:rgba(255,255,255,.1);
+  --stroke:rgba(255,255,255,.14);
+  --text:#e8ecf8;
+  --muted:#9aa3bd;
+  --accent:#7c6cff;
+  --accent2:#4cc9f0;
+  --accent3:#f06cf0;
+  --radius:20px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",-apple-system,sans-serif;
+  overflow-x:hidden;line-height:1.6;
+}
+/* ---------- 背景光斑 ---------- */
+.blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.35;z-index:-1;animation:drift 18s ease-in-out infinite alternate}
+.b1{width:520px;height:520px;background:var(--accent);top:-140px;left:-120px}
+.b2{width:460px;height:460px;background:var(--accent2);top:30%;right:-160px;animation-delay:-6s}
+.b3{width:420px;height:420px;background:var(--accent3);bottom:-120px;left:30%;animation-delay:-11s}
+@keyframes drift{to{transform:translate(40px,50px) scale(1.08)}}
+/* ---------- 玻璃通用 ---------- */
+.glass{background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-radius:var(--radius)}
+/* ---------- 导航 ---------- */
+nav{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:26px;padding:12px 26px;max-width:94vw}
+nav .logo{font-weight:800;font-size:17px;letter-spacing:.5px;display:flex;align-items:center;gap:9px}
+nav .dot{width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 0 12px var(--accent)}
+nav a{color:var(--muted);text-decoration:none;font-size:14px;transition:.25s}
+nav a:hover{color:var(--text)}
+nav .nav-dl{background:linear-gradient(135deg,var(--accent),#5a8bff);color:#fff!important;padding:7px 16px;border-radius:11px;font-weight:600;box-shadow:0 4px 18px rgba(124,108,255,.4)}
+/* ---------- Hero ---------- */
+.hero{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:120px 20px 80px;position:relative}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:7px 16px;border-radius:99px;font-size:13px;color:var(--muted);margin-bottom:26px}
+.badge .live{width:8px;height:8px;border-radius:50%;background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+h1{font-size:clamp(38px,7vw,74px);font-weight:800;line-height:1.15;letter-spacing:-1px}
+h1 .grad{background:linear-gradient(120deg,var(--accent2),var(--accent),var(--accent3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{max-width:640px;color:var(--muted);font-size:clamp(15px,2vw,18px);margin:22px auto 40px}
+.cta{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+.btn{padding:14px 30px;border-radius:15px;font-size:16px;font-weight:600;text-decoration:none;transition:.25s;display:inline-flex;align-items:center;gap:9px}
+.btn-primary{background:linear-gradient(135deg,var(--accent),#5a8bff);color:#fff;box-shadow:0 8px 30px rgba(124,108,255,.45)}
+.btn-primary:hover{transform:translateY(-3px);box-shadow:0 12px 40px rgba(124,108,255,.6)}
+.btn-ghost{color:var(--text);border:1px solid var(--stroke)}
+.btn-ghost:hover{background:var(--glass-strong);transform:translateY(-3px)}
+.meta{margin-top:18px;color:var(--muted);font-size:13px}
+/* ---------- 手机模型 ---------- */
+.phone-wrap{margin-top:70px;display:flex;gap:60px;align-items:center;justify-content:center;flex-wrap:wrap}
+.phone{width:280px;height:560px;border-radius:40px;border:2px solid rgba(255,255,255,.18);background:rgba(12,15,26,.75);backdrop-filter:blur(20px);box-shadow:0 30px 80px rgba(0,0,0,.6),inset 0 0 0 6px rgba(255,255,255,.04);padding:22px;position:relative;animation:float 6s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-16px)}}
+.notch{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:100px;height:22px;border-radius:99px;background:rgba(0,0,0,.5)}
+.screen{height:100%;border-radius:24px;background:linear-gradient(180deg,#131729,#0c0f1c);overflow:hidden;display:flex;flex-direction:column}
+.appbar{padding:38px 16px 12px;font-size:15px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.appbar span:last-child{font-size:11px;color:var(--accent2);border:1px solid rgba(76,201,240,.4);padding:2px 8px;border-radius:99px}
+.cards{padding:0 14px;display:flex;flex-direction:column;gap:10px}
+.wcard{border-radius:12px;background:var(--glass-strong);border:1px solid var(--stroke);padding:10px;display:flex;gap:10px;align-items:center}
+.thumb{width:52px;height:40px;border-radius:8px;flex-shrink:0}
+.t1{background:linear-gradient(135deg,#5a8bff,#7c6cff)}
+.t2{background:linear-gradient(135deg,#f06cf0,#7c6cff)}
+.t3{background:linear-gradient(135deg,#4cc9f0,#3ddc84)}
+.t4{background:linear-gradient(135deg,#ffb86c,#f06cf0)}
+.wcard .info{flex:1;min-width:0}
+.wcard .name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wcard .tag{font-size:10px;color:var(--muted)}
+.get{font-size:10px;color:var(--accent2);border:1px solid rgba(76,201,240,.35);padding:3px 9px;border-radius:99px;flex-shrink:0}
+.tabbar{margin-top:auto;display:flex;justify-content:space-around;padding:12px;border-top:1px solid var(--stroke);font-size:11px;color:var(--muted)}
+.tabbar b{color:var(--accent2)}
+.qr-box{display:flex;flex-direction:column;align-items:center;gap:12px;padding:24px}
+.qr-box img{width:150px;height:150px}
+.qr-box p{font-size:13px;color:var(--muted)}
+/* ---------- 区块 ---------- */
+section{max-width:1100px;margin:0 auto;padding:90px 24px}
+.sec-title{text-align:center;font-size:clamp(26px,4vw,38px);font-weight:800;margin-bottom:12px}
+.sec-sub{text-align:center;color:var(--muted);font-size:15px;margin-bottom:50px}
+/* 特性网格 */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.feat{padding:26px;transition:.3s;position:relative;overflow:hidden}
+.feat:hover{transform:translateY(-6px);background:var(--glass-strong);border-color:rgba(124,108,255,.5)}
+.feat .icon{width:46px;height:46px;border-radius:13px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;color:var(--accent2);background:linear-gradient(135deg,rgba(124,108,255,.22),rgba(76,201,240,.18));border:1px solid var(--stroke);box-shadow:inset 0 0 18px rgba(76,201,240,.12)}
+.feat h3{font-size:17px;margin-bottom:8px}
+.feat p{font-size:13.5px;color:var(--muted)}
+/* 流程 */
+.flow{display:flex;gap:0;flex-wrap:wrap;justify-content:center;align-items:stretch}
+.step{padding:26px 22px;text-align:center;flex:1;min-width:180px;position:relative}
+.step .num{font-size:13px;color:var(--accent2);font-weight:700;letter-spacing:2px}
+.step h4{font-size:16px;margin:8px 0 6px}
+.step p{font-size:12.5px;color:var(--muted)}
+.step:not(:last-child)::after{content:"→";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--accent);font-size:22px;z-index:2}
+/* 更新日志 */
+.log{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+.rel{padding:22px 26px}
+.rel .ver{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.rel .ver b{font-size:16px}
+.rel .chip{font-size:11px;padding:3px 10px;border-radius:99px;background:rgba(61,220,132,.15);color:#3ddc84;border:1px solid rgba(61,220,132,.3)}
+.rel ul{list-style:none;color:var(--muted);font-size:13.5px}
+.rel li{padding:3px 0;padding-left:18px;position:relative}
+.rel li::before{content:"·";position:absolute;left:4px;color:var(--accent2);font-weight:700}
+/* 页脚 */
+footer{border-top:1px solid var(--stroke);margin-top:60px;padding:44px 24px;text-align:center;color:var(--muted);font-size:13.5px}
+footer .links{display:flex;gap:22px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+footer a{color:var(--accent2);text-decoration:none}
+.disclaim{max-width:640px;margin:16px auto 0;font-size:12px;color:#6b7391}
+@media(max-width:640px){.step:not(:last-child)::after{display:none}.phone-wrap{gap:34px}}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+<nav class="glass">
+  <div class="logo"><span class="dot"></span>WallDeck</div>
+  <a href="#features">功能</a>
+  <a href="#flow">工作流程</a>
+  <a href="#changelog">更新日志</a>
+  <a class="nav-dl" href="https://wwbvm.lanzn.com/iqoPh4jk0q1g" target="_blank">下载 APK</a>
+</nav>
+
+<header class="hero">
+  <div class="badge glass"><span class="live"></span>v0.6.7 · Android 8.0+ · 免费开源</div>
+  <h1>把 Steam 创意工坊<br>装进<span class="grad">手机壁纸</span></h1>
+  <p class="sub">直连 Steam 创意工坊搜索、下载 Wallpaper Engine 壁纸，自动重建为官方安卓「壁纸引擎」可直接导入的 MPKG / ZIP —— 全程不需要电脑。</p>
+  <div class="cta">
+    <a class="btn btn-primary" href="https://wwbvm.lanzn.com/iqoPh4jk0q1g" target="_blank"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v13"/><path d="m6 11 6 6 6-6"/><path d="M4 21h16"/></svg> 下载 WallDeck v0.6.7</a>
+  </div>
+  <p class="meta">APK 约 22 MB · Steam 账号凭据仅保存在本机，永不上传</p>
+
+  <div class="phone-wrap">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="screen">
+        <div class="appbar"><span>发现</span><span>已连接 Steam</span></div>
+        <div class="cards">
+          <div class="wcard"><div class="thumb t1"></div><div class="info"><div class="name">雨夜霓虹城市</div><div class="tag">场景 · 45 MB</div></div><span class="get">转换</span></div>
+          <div class="wcard"><div class="thumb t2"></div><div class="info"><div class="name">LIVE2D 初音未来</div><div class="tag">网页 · 18 MB</div></div><span class="get">转换</span></div>
+          <div class="wcard"><div class="thumb t3"></div><div class="info"><div class="name">山海经 · 水墨</div><div class="tag">场景 · 120 MB</div></div><span class="get">转换</span></div>
+          <div class="wcard"><div class="thumb t4"></div><div class="info"><div class="name">赛博朋克街景</div><div class="tag">视频 · 89 MB</div></div><span class="get">转换</span></div>
+        </div>
+        <div class="tabbar"><b>发现</b><span>本地</span><span>设置</span></div>
+      </div>
+    </div>
+    <div class="qr-box glass">
+      <img src="data:image/png;base64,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" alt="下载二维码">
+      <p>手机扫码直接下载</p>
+      <p style="font-size:11px">提取码：<b style="color:var(--text)">5k7u</b></p>
+    </div>
+  </div>
+</header>
+
+<section id="features">
+  <h2 class="sec-title">核心能力</h2>
+  <p class="sec-sub">只做搬运与转换，播放交给官方壁纸引擎</p>
+  <div class="grid">
+    <div class="feat glass"><div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.5 12.5 9.5-9.5"/><path d="m17 6 3 3"/></svg></div><h3>Steam 协议登录</h3><p>账号密码 + SteamGuard，优先手机 App 一键确认；凭据加密存本机，密码不落盘、不进日志。</p></div>
+    <div class="feat glass"><div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div><h3>工坊搜索</h3><p>官方 API 与社区页双路径，品类筛选（场景 / 视频 / 网页 / 应用）+ 4 种排序，请求链路可视化诊断。</p></div>
+    <div class="feat glass"><div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8z"/></svg></div><h3>高速下载</h3><p>Steam CM + CDN 双链路，分块并发、断点续传，前台通知实时进度与速度。</p></div>
+    <div class="feat glass"><div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8v8a2 2 0 0 1-1 1.7l-7 4a2 2 0 0 1-2 0l-7-4A2 2 0 0 1 3 16V8a2 2 0 0 1 1-1.7l7-4a2 2 0 0 1 2 0l7 4A2 2 0 0 1 21 8z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div><h3>MPKG 重建</h3><p>解包全部 pkg、合并散文件、校验 project.json，按官方布局重建，视频出 PKGM0014、场景出 PKGM0020。</p></div>
+    <div class="feat glass"><div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 17h18" opacity=".0"/><path d="M8 21h8"/><path d="M12 17v4"/><path d="m6.5 11 2-3 2.5 4 2-2.5 3.5 1.5"/></svg></div><h3>纹理转码</h3><p>DXT1/3/5、R8、RG88、内嵌 PNG/JPEG → RGBA8888 + LZ4，含 POT 补齐，原生 zstd 解压。</p></div>
+    <div class="feat glass"><div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13v2a4 4 0 0 0 4 4h2"/><path d="M3 4v3"/><path d="M7 4v3"/><path d="M5 4v7a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V4"/><path d="M15 16a3 3 0 0 1 6 0v2a4 4 0 0 1-4 4h-2"/></svg></div><h3>导出诊断</h3><p>场景组件逐条核对资源、缺资源标记，还可与电脑端导出的包逐字节对比。</p></div>
+    <div class="feat glass"><div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18"/></svg></div><h3>网络自检</h3><p>智能代理模式：社区走代理、CDN 直连；自动发现本机代理端口，三条链路一键体检。</p></div>
+    <div class="feat glass"><div class="icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 5v6c0 5 3.5 9 8 11 4.5-2 8-6 8-11V5l-8-3z"/><path d="m9 12 2 2 4-4"/></svg></div><h3>合规透明</h3><p>首次启动明示隐私政策，不同意也能用；统计可随时在设置中关闭；完整隐私政策常驻应用内。</p></div>
+  </div>
+</section>
+
+<section id="flow">
+  <h2 class="sec-title">四步搞定</h2>
+  <p class="sec-sub">登录 → 搜索 → 下载 → 交给官方 App</p>
+  <div class="flow">
+    <div class="step glass"><div class="num">STEP 01</div><h4>登录 Steam</h4><p>协议登录，手机确认免验证码</p></div>
+    <div class="step glass"><div class="num">STEP 02</div><h4>搜索工坊</h4><p>关键词 / 品类 / 排序，挑喜欢的壁纸</p></div>
+    <div class="step glass"><div class="num">STEP 03</div><h4>下载转换</h4><p>多线程下载，自动重建 MPKG / ZIP</p></div>
+    <div class="step glass"><div class="num">STEP 04</div><h4>导入官方</h4><p>一键唤起壁纸引擎，应用为动态壁纸</p></div>
+  </div>
+</section>
+
+<section id="changelog">
+  <h2 class="sec-title">更新日志</h2>
+  <p class="sec-sub">持续迭代中</p>
+  <div class="log">
+    <div class="rel glass"><div class="ver"><b>v0.6.7</b><span class="chip">最新</span></div>
+      <ul><li>合规整改：不同意统计也可正常使用，可随时在设置中撤回同意</li><li>新增完整隐私政策页（含第三方 SDK 目录）</li><li>修复统计只在首次会话生效的问题</li></ul></div>
+    <div class="rel glass"><div class="ver"><b>v0.6.6</b></div>
+      <ul><li>集成腾讯 Bugly：用户量统计 + 崩溃监控</li><li>首次启动隐私弹窗，同意后才开始上报</li></ul></div>
+    <div class="rel glass"><div class="ver"><b>v0.6.5</b></div>
+      <ul><li>新增「关于」页：版本、作者、联系方式</li><li>意见反馈入口整合，支持双邮箱</li></ul></div>
+    <div class="rel glass"><div class="ver"><b>v0.6.4</b></div>
+      <ul><li>性能优化：MPKG 差异对比改流式比较，大包不再卡顿</li><li>组件诊断加缓存，清理死代码</li></ul></div>
+  </div>
+</section>
+
+<footer>
+  <div style="font-weight:700;color:var(--text);font-size:15px">WallDeck</div>
+  <div class="links">
+    <a href="mailto:2392719129@qq.com">作者邮箱</a>
+    <a href="mailto:255461069@qq.com">协作开发</a>
+  </div>
+  <div>作者 约纭 · 抖音 <b style="color:var(--text)">yueyun_19_01_23</b></div>
+  <p class="disclaim">WallDeck 是非官方第三方工具，不包含 Wallpaper Engine 官方的任何代码或资源。请先自行购买 Wallpaper Engine，并仅下载你有权使用的内容。© 2026 约纭</p>
+</footer>
+</body>
+</html>
